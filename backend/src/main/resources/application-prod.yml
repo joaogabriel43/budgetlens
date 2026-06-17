@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    show-sql: false
+
+  batch:
+    job:
+      enabled: false  # Nunca alterar — ver ADR-005 no CLAUDE.md
+
+logging:
+  level:
+    root: WARN
+    com.budgetlens: INFO

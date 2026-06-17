@@ -1,0 +1,6 @@
+date,title,amount
+2024-01-10,iFood,-45.90
+,linha sem data,100.00
+2024-01-11,,valor sem descricao
+2024-01-12,transacao invalida,nao_e_numero
+2024-01-13,Uber,-23.50

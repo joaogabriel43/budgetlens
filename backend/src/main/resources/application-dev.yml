@@ -1,0 +1,23 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/budgetlens
+    username: budgetlens
+    password: budgetlens123
+
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  batch:
+    job:
+      enabled: false  # Nunca alterar — ver ADR-005 no CLAUDE.md
+
+logging:
+  level:
+    com.budgetlens: DEBUG
+    org.springframework.batch: DEBUG
+    org.springframework.web: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql: TRACE

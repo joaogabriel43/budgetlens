@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    # Testcontainers sobrescreve essas propriedades via @DynamicPropertySource
+    url: jdbc:postgresql://localhost:5432/budgetlens_test
+    username: budgetlens
+    password: budgetlens123
+
+  jpa:
+    show-sql: true
+
+  batch:
+    job:
+      enabled: false
+
+security:
+  jwt:
+    secret: test-secret-key-that-is-at-least-256-bits-long-for-hs256-algorithm
+    expiration-ms: 3600000
+
+openai:
+  api:
+    key: test-key-not-used-in-unit-tests
