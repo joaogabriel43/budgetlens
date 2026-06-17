@@ -1,0 +1,128 @@
+<div class="dashboard-container">
+
+  @if (loading) {
+    <div class="loading-center">
+      <mat-spinner diameter="60"></mat-spinner>
+      <p>Carregando dashboard...</p>
+    </div>
+  }
+
+  @if (!loading && errorMessage) {
+    <div class="error-state">
+      <mat-icon>error_outline</mat-icon>
+      <p>{{ errorMessage }}</p>
+    </div>
+  }
+
+  @if (!loading && summary) {
+    <!-- SUMMARY CARDS -->
+    <div class="summary-cards">
+      <mat-card class="summary-card income">
+        <mat-card-content>
+          <div class="card-icon-row">
+            <mat-icon>trending_up</mat-icon>
+            <span class="card-label">Receitas</span>
+          </div>
+          <p class="card-value positive">{{ summary.totalIncome | currencyBr }}</p>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="summary-card expenses">
+        <mat-card-content>
+          <div class="card-icon-row">
+            <mat-icon>trending_down</mat-icon>
+            <span class="card-label">Despesas</span>
+          </div>
+          <p class="card-value negative">{{ summary.totalExpenses | currencyBr }}</p>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="summary-card balance">
+        <mat-card-content>
+          <div class="card-icon-row">
+            <mat-icon>account_balance</mat-icon>
+            <span class="card-label">Saldo</span>
+          </div>
+          <p class="card-value" [class]="balanceClass">{{ summary.balance | currencyBr }}</p>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- CHART + TOP TRANSACTIONS -->
+    <div class="charts-row">
+      <mat-card class="chart-card">
+        <mat-card-header>
+          <mat-card-title>Gastos por Categoria</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          @if (summary.categoryBreakdown.length > 0) {
+            <div class="chart-wrapper">
+              <canvas id="categoryChart"></canvas>
+            </div>
+          } @else {
+            <div class="empty-chart">
+              <mat-icon>pie_chart_outline</mat-icon>
+              <p>Nenhum dado de categoria disponível.</p>
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="top-transactions-card">
+        <mat-card-header>
+          <mat-card-title>Maiores Gastos</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          @if (summary.topTransactions.length > 0) {
+            <div class="top-list">
+              @for (tx of summary.topTransactions; track tx.description) {
+                <div class="top-item">
+                  <div class="top-item-info">
+                    <span class="top-description">{{ tx.description }}</span>
+                    <span class="top-category">{{ tx.categoryName }}</span>
+                  </div>
+                  <span class="top-amount negative">{{ tx.amount | currencyBr }}</span>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="empty-text">Nenhuma transação encontrada.</p>
+          }
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- TRANSACTIONS TABLE -->
+    <mat-card class="transactions-card">
+      <mat-card-header>
+        <mat-card-title>Transações</mat-card-title>
+        <div class="header-actions">
+          <mat-form-field appearance="outline" class="category-filter">
+            <mat-label>Filtrar por categoria</mat-label>
+            <mat-select (selectionChange)="onCategoryFilter($event.value)" [value]="selectedCategoryId">
+              <mat-option [value]="null">Todas</mat-option>
+              @for (cat of categories; track cat.id) {
+                <mat-option [value]="cat.id">{{ cat.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <button mat-raised-button color="accent" (click)="navigateToInsights()">
+            <mat-icon>lightbulb</mat-icon>
+            Ver Insights
+          </button>
+        </div>
+      </mat-card-header>
+
+      <mat-card-content>
+        <app-transaction-list
+          [statementId]="statementId"
+          [categories]="categories"
+          [selectedCategoryId]="selectedCategoryId"
+          (categoryCorrected)="onCategoryCorrected()">
+        </app-transaction-list>
+      </mat-card-content>
+    </mat-card>
+  }
+
+</div>

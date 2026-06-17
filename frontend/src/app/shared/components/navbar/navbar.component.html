@@ -1,0 +1,30 @@
+<mat-toolbar color="primary" class="navbar">
+  <div class="navbar-brand" routerLink="/upload">
+    <mat-icon>account_balance_wallet</mat-icon>
+    <span class="brand-name">BudgetLens</span>
+  </div>
+
+  <span class="spacer"></span>
+
+  @if (authService.isAuthenticated()) {
+    <button mat-button (click)="goToUpload()" class="nav-btn">
+      <mat-icon>upload_file</mat-icon>
+      <span class="btn-label">Importar</span>
+    </button>
+
+    <button mat-icon-button [matMenuTriggerFor]="userMenu">
+      <mat-icon>account_circle</mat-icon>
+    </button>
+
+    <mat-menu #userMenu="matMenu">
+      <div class="menu-user-info">
+        <mat-icon>person</mat-icon>
+        <span>{{ userEmail }}</span>
+      </div>
+      <button mat-menu-item (click)="logout()">
+        <mat-icon>logout</mat-icon>
+        Sair
+      </button>
+    </mat-menu>
+  }
+</mat-toolbar>

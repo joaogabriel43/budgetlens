@@ -1,0 +1,71 @@
+<div class="insights-container">
+
+  <div class="insights-header">
+    <button mat-button (click)="goToDashboard()">
+      <mat-icon>arrow_back</mat-icon>
+      Voltar ao dashboard
+    </button>
+    <h2>Insights da IA</h2>
+    <span class="insights-subtitle">Análise inteligente do seu extrato bancário</span>
+  </div>
+
+  @if (loading) {
+    <div class="loading-center">
+      <mat-spinner diameter="60"></mat-spinner>
+      <p>Carregando insights...</p>
+    </div>
+  }
+
+  @if (!loading && errorMessage) {
+    <mat-card class="error-card">
+      <mat-card-content>
+        <mat-icon color="warn">error_outline</mat-icon>
+        <p>{{ errorMessage }}</p>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (!loading && !errorMessage && insights.length === 0) {
+    <mat-card class="empty-card">
+      <mat-card-content>
+        <mat-icon class="empty-icon">lightbulb_outline</mat-icon>
+        <h3>Insights ainda não disponíveis</h3>
+        <p>O processamento pode estar em andamento. Volte ao dashboard e aguarde o status <strong>Insights Prontos</strong>.</p>
+        <button mat-raised-button color="primary" (click)="goToDashboard()">
+          <mat-icon>dashboard</mat-icon>
+          Ir para o dashboard
+        </button>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (!loading && insights.length > 0) {
+    <div class="insights-grid">
+      @for (insight of insights; track insight.id) {
+        <mat-card class="insight-card" [style.border-left-color]="getInsightColor(insight.type)">
+          <mat-card-content>
+            <div class="insight-header">
+              <div class="insight-icon-wrap" [style.background]="getInsightColor(insight.type) + '20'">
+                <mat-icon [style.color]="getInsightColor(insight.type)">
+                  {{ getInsightIcon(insight.type) }}
+                </mat-icon>
+              </div>
+              <div class="insight-meta">
+                <span class="insight-type-badge"
+                  [style.background]="getInsightColor(insight.type) + '15'"
+                  [style.color]="getInsightColor(insight.type)">
+                  {{ getTypeLabel(insight.type) }}
+                </span>
+                @if (insight.period) {
+                  <span class="insight-period">{{ insight.period }}</span>
+                }
+              </div>
+            </div>
+            <p class="insight-content">{{ insight.content }}</p>
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  }
+
+</div>
