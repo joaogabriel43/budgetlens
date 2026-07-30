@@ -45,7 +45,7 @@ flowchart TD
     F --> G{Chain of Responsibility}
     G -->|1º UserCorrection| H[(PostgreSQL\nuser_corrections)]
     G -->|2º LEARNED| H
-    G -->|3º AI_CACHED| I[ConcurrentHashMap\nCache]
+    G -->|3º AI_CACHED| I[(Redis\nCache)]
     G -->|4º AI| J[OpenAI API\ngpt-4o-mini]
     G -->|5º Fallback| K[Categoria: Outros]
     F -->|JobExecutionListener| L[InsightGeneratorService]
@@ -53,6 +53,8 @@ flowchart TD
     B -->|GET /api/statements/id/status| C
     B -->|GET /api/statements/id/summary| C
     B -->|GET /api/statements/id/insights| C
+    N[Swagger UI] -.->|/swagger-ui.html| C
+    M[Actuator] -.->|/actuator/health| C
 ```
 
 ### Por que Spring Batch e não um loop simples?
@@ -92,11 +94,33 @@ Quando o usuário corrige "IFOOD*PEDIDO999" de "Outros" para "Alimentação", o 
 | Spring Batch | 5.x | Pipeline robusto com retry, skip e rastreabilidade |
 | Spring Security + JWT | jjwt 0.12 | Stateless auth; adequado para SPA |
 | PostgreSQL | 16 | Confiável, suporte a JSON, excelente para queries analíticas |
+| Redis | 7 | Cache distribuído (Stateless) para escalabilidade horizontal |
+| OpenAPI/Swagger | 2.5 | Documentação interativa e auto-gerada (`/swagger-ui.html`) |
+| Actuator | 3.3 | Métricas e Healthchecks prontos para produção |
+| Docker | — | Orquestração Fullstack transparente via `docker-compose` |
 | Flyway | 10.x | Migrations versionadas e rastreáveis |
 | gpt-4o-mini | — | Custo ~$0.0001/100 transações; `temperature: 0` = determinístico |
 | Angular | 17 | Standalone components + lazy loading por rota |
 | Angular Material | 17 | Design system coerente; acessibilidade built-in |
 | Chart.js | 4.x | Leve, sem dependência de framework |
+
+---
+
+## 🚀 Como rodar (Docker Fullstack)
+
+A maneira mais fácil de rodar o projeto inteiro é usando o **Docker Compose**. Ele vai subir o Banco de Dados, o Redis, o Backend e o Frontend (servido via Nginx).
+
+1. Crie o arquivo `.env` na raiz do projeto (use o `.env.example` como base) e adicione sua chave da OpenAI:
+   ```env
+   OPENAI_API_KEY=sk-sua-chave-aqui
+   ```
+2. Na pasta raiz do projeto, execute:
+   ```bash
+   docker-compose up --build
+   ```
+3. Acesse a aplicação:
+   - **Frontend**: http://localhost
+   - **Swagger (Backend)**: http://localhost:8080/swagger-ui.html
 
 **Por `gpt-4o-mini` e não GPT-4?** Categorizar uma transação é uma tarefa trivial de classificação. Modelos mais potentes seriam desperdício de custo sem ganho mensurável. Com `max_tokens: 20` e `temperature: 0`, a resposta é apenas o nome da categoria — rápida e determinística.
 

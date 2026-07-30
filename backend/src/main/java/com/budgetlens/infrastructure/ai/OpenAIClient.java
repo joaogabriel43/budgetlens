@@ -20,6 +20,9 @@ import java.util.List;
  * - NUNCA logar a API key
  * - NUNCA logar headers de requisição que contenham Authorization
  */
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import java.time.Duration;
+
 @Component
 public class OpenAIClient {
 
@@ -30,8 +33,15 @@ public class OpenAIClient {
 
     public OpenAIClient(RestClient.Builder restClientBuilder, OpenAIProperties properties) {
         this.properties = properties;
+        
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory();
+        if (properties.api().timeoutMs() != null) {
+            requestFactory.setReadTimeout(Duration.ofMillis(properties.api().timeoutMs()));
+        }
+
         // API key configurada via propriedade — nunca logar
         this.restClient = restClientBuilder
+                .requestFactory(requestFactory)
                 .baseUrl(properties.api().baseUrl())
                 .defaultHeader("Authorization", "Bearer " + properties.api().key())
                 .defaultHeader("Content-Type", "application/json")

@@ -38,6 +38,9 @@ class CategorizationProcessorTest {
     @Mock private TransactionCategoryJpaRepository transactionCategoryRepository;
     @Mock private StatementJpaRepository statementJpaRepository;
     @Mock private UserCorrectionService userCorrectionService;
+    
+    @Mock private org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
+    @Mock private org.springframework.data.redis.core.ValueOperations<String, String> valueOperations;
 
     private CategorizationCache cache;
     private CategorizationProcessor processor;
@@ -47,7 +50,20 @@ class CategorizationProcessorTest {
 
     @BeforeEach
     void setUp() {
-        cache = new CategorizationCache();
+        java.util.Map<String, String> redisMock = new java.util.HashMap<>();
+        
+        lenient().when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        
+        lenient().when(valueOperations.get(anyString())).thenAnswer(invocation -> 
+            redisMock.get(invocation.getArgument(0))
+        );
+        
+        lenient().doAnswer(invocation -> {
+            redisMock.put(invocation.getArgument(0), invocation.getArgument(1));
+            return null;
+        }).when(valueOperations).set(anyString(), anyString(), any(java.time.Duration.class));
+
+        cache = new CategorizationCache(redisTemplate);
         processor = new CategorizationProcessor(openAIClient, cache, categoryRepository,
                 transactionCategoryRepository, statementJpaRepository, userCorrectionService);
 

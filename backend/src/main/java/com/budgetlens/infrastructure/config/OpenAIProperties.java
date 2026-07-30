@@ -16,7 +16,7 @@ public record OpenAIProperties(
         Double temperature,
         Retry retry
 ) {
-    public record Api(String key, String baseUrl) {}
+    public record Api(String key, String baseUrl, Long timeoutMs) {}
 
     public record Retry(Integer maxAttempts, Long backoffMs) {}
 }

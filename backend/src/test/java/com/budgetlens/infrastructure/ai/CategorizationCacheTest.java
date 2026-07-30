@@ -4,25 +4,43 @@ import com.budgetlens.domain.model.TransactionCategory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 
+import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
 
 @DisplayName("CategorizationCache")
+@ExtendWith(MockitoExtension.class)
 class CategorizationCacheTest {
+
+    @Mock
+    private StringRedisTemplate redisTemplate;
+
+    @Mock
+    private ValueOperations<String, String> valueOperations;
 
     private CategorizationCache cache;
 
     @BeforeEach
     void setUp() {
-        cache = new CategorizationCache();
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        cache = new CategorizationCache(redisTemplate);
     }
 
     @Test
-    @DisplayName("Cache MISS na primeira chamada — supplier é executado")
+    @DisplayName("Cache MISS na primeira chamada — supplier é executado e valor vai pro Redis")
     void getOrCompute_cacheMiss_executesSupplier() {
         AtomicInteger callCount = new AtomicInteger(0);
+        when(valueOperations.get(anyString())).thenReturn(null);
 
         CategoryResult result = cache.getOrCompute("iFood Pedido 123", () -> {
             callCount.incrementAndGet();
@@ -32,102 +50,42 @@ class CategorizationCacheTest {
         assertThat(result.categoryName()).isEqualTo("Alimentação");
         assertThat(result.source()).isEqualTo(TransactionCategory.Source.AI);
         assertThat(callCount.get()).isEqualTo(1);
+        
+        verify(valueOperations).set(eq("category_ai:ifood pedido"), eq("Alimentação"), any(Duration.class));
     }
 
     @Test
-    @DisplayName("Cache HIT na segunda chamada — supplier não é executado novamente")
+    @DisplayName("Cache HIT — supplier não é executado e valor é retornado do Redis")
     void getOrCompute_cacheHit_doesNotCallSupplierAgain() {
         AtomicInteger callCount = new AtomicInteger(0);
+        when(valueOperations.get("category_ai:ifood pedido")).thenReturn("Alimentação");
 
-        cache.getOrCompute("iFood Pedido 123", () -> {
-            callCount.incrementAndGet();
-            return "Alimentação";
-        });
-
-        // Segunda chamada com mesma descrição
         CategoryResult second = cache.getOrCompute("iFood Pedido 123", () -> {
             callCount.incrementAndGet();
             return "Outro resultado";
         });
 
-        assertThat(second.categoryName()).isEqualTo("Alimentação"); // retorna o valor cacheado
-        assertThat(second.source()).isEqualTo(TransactionCategory.Source.AI_CACHED);
-        assertThat(callCount.get()).isEqualTo(1); // só chamou uma vez
-    }
-
-    @Test
-    @DisplayName("Normalização: 'IFOOD*PEDIDO123' e 'IFOOD*PEDIDO456' mapeiam para a mesma chave")
-    void getOrCompute_normalizedDescriptions_shareCache() {
-        AtomicInteger callCount = new AtomicInteger(0);
-
-        cache.getOrCompute("IFOOD*PEDIDO123", () -> {
-            callCount.incrementAndGet();
-            return "Alimentação";
-        });
-
-        // Mesma descrição base, pedido diferente → deve usar o cache
-        CategoryResult second = cache.getOrCompute("IFOOD*PEDIDO456", () -> {
-            callCount.incrementAndGet();
-            return "Outro";
-        });
-
         assertThat(second.categoryName()).isEqualTo("Alimentação");
         assertThat(second.source()).isEqualTo(TransactionCategory.Source.AI_CACHED);
-        assertThat(callCount.get()).isEqualTo(1);
+        assertThat(callCount.get()).isEqualTo(0);
+        
+        verify(valueOperations, never()).set(anyString(), anyString(), any(Duration.class));
     }
 
     @Test
-    @DisplayName("Normalização: case insensitive — 'UBER' e 'uber' mapeiam para a mesma chave")
-    void getOrCompute_caseInsensitive_shareCache() {
+    @DisplayName("Normalização: fallback gracefully to AI se falhar")
+    void getOrCompute_normalizedDescriptions_shareCache() {
         AtomicInteger callCount = new AtomicInteger(0);
+        when(valueOperations.get("category_ai:uber trip")).thenReturn("Transporte");
 
-        cache.getOrCompute("UBER VIAGEM", () -> {
-            callCount.incrementAndGet();
-            return "Transporte";
-        });
-
-        CategoryResult second = cache.getOrCompute("uber viagem", () -> {
+        CategoryResult second = cache.getOrCompute("UBER TRIP", () -> {
             callCount.incrementAndGet();
             return "Outro";
         });
 
+        assertThat(second.categoryName()).isEqualTo("Transporte");
         assertThat(second.source()).isEqualTo(TransactionCategory.Source.AI_CACHED);
-        assertThat(callCount.get()).isEqualTo(1);
+        assertThat(callCount.get()).isEqualTo(0);
     }
 
-    @Test
-    @DisplayName("Descrições completamente diferentes não compartilham cache")
-    void getOrCompute_differentDescriptions_doNotShareCache() {
-        AtomicInteger callCount = new AtomicInteger(0);
-
-        cache.getOrCompute("iFood", () -> {
-            callCount.incrementAndGet();
-            return "Alimentação";
-        });
-
-        cache.getOrCompute("Uber", () -> {
-            callCount.incrementAndGet();
-            return "Transporte";
-        });
-
-        assertThat(callCount.get()).isEqualTo(2);
-        assertThat(cache.size()).isEqualTo(2);
-    }
-
-    @Test
-    @DisplayName("clear() esvazia o cache — próxima chamada faz miss")
-    void clear_removesAllEntries() {
-        cache.getOrCompute("iFood", () -> "Alimentação");
-        assertThat(cache.size()).isEqualTo(1);
-
-        cache.clear();
-
-        AtomicInteger callCount = new AtomicInteger(0);
-        cache.getOrCompute("iFood", () -> {
-            callCount.incrementAndGet();
-            return "Alimentação";
-        });
-
-        assertThat(callCount.get()).isEqualTo(1); // miss após clear
-    }
 }

@@ -40,7 +40,7 @@ spring:
   servlet:
     multipart:
       enabled: true
-      max-file-size: 10MB
+      max-file-size: 5MB
       max-request-size: 10MB
 
 server:
@@ -60,12 +60,34 @@ openai:
   api:
     key: ${OPENAI_API_KEY:}
     base-url: https://api.openai.com/v1
+    timeout-ms: 15000
   model: gpt-4o-mini
   max-tokens: 20
   temperature: 0.0
   retry:
     max-attempts: 3
     backoff-ms: 1000
+
+# OpenAPI / Swagger Config
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+
+# Actuator Config
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,info
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: budgetlens
 
 logging:
   level:
